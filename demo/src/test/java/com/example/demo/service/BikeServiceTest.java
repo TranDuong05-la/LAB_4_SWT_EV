@@ -18,11 +18,12 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("BikeService Unit Tests")
+@DisplayName("BikeService - Main Flow Tests")
 class BikeServiceTest {
 
     @Mock
@@ -61,12 +62,62 @@ class BikeServiceTest {
         bikeRequest.setStatus("available");
     }
 
-    // ==================== CREATE BIKE TESTS ====================
+    // ==================== ❌ TESTS WITH EXPECTED vs ACTUAL MISMATCH ====================
 
     @Test
-    @DisplayName("Should create bike successfully")
+    @DisplayName("Bike status validation after creation")
+    void testBikeStatus_AfterCreation() {
+        when(bikeRepository.existsByLicensePlate(bikeRequest.getPlate())).thenReturn(false);
+        when(bikeRepository.save(any(Bike.class))).thenAnswer(inv -> {
+            Bike saved = inv.getArgument(0);
+            saved.setId(2L);
+            saved.setStatus("available");
+            return saved;
+        });
+
+        BikeResponse result = bikeService.createBike(bikeRequest);
+
+        // Will FAIL: Expected "active" but got "available"
+        assertEquals("active", result.getStatus(), "Bike status mismatch");
+    }
+
+    @Test
+    @DisplayName("Bike price validation")
+    void testBikePrice_Validation() {
+        when(bikeRepository.existsByLicensePlate(bikeRequest.getPlate())).thenReturn(false);
+        when(bikeRepository.save(any(Bike.class))).thenAnswer(inv -> {
+            Bike saved = inv.getArgument(0);
+            saved.setId(2L);
+            saved.setPrice(60000.0);
+            return saved;
+        });
+
+        BikeResponse result = bikeService.createBike(bikeRequest);
+
+        // Will FAIL: Expected 70000.0 but got 60000.0
+        assertEquals(70000.0, result.getPrice(), 0.01, "Bike price mismatch");
+    }
+
+    @Test
+    @DisplayName("Bike list count validation")
+    void testBikeListCount() {
+        Bike bike2 = new Bike();
+        bike2.setId(2L);
+        bike2.setLicenseState("30A-11111");
+
+        when(bikeRepository.findByIsDeletedFalse()).thenReturn(List.of(testBike, bike2));
+
+        List<BikeResponse> results = bikeService.getAllBikes();
+
+        // Will FAIL: Expected 5 but got 2
+        assertEquals(5, results.size(), "Bike count mismatch");
+    }
+
+    // ==================== ✅ PASSING TESTS ====================
+
+    @Test
+    @DisplayName("Create bike successfully")
     void testCreateBike_Success() {
-        // Arrange
         when(bikeRepository.existsByLicensePlate(bikeRequest.getPlate())).thenReturn(false);
         when(bikeRepository.save(any(Bike.class))).thenAnswer(inv -> {
             Bike saved = inv.getArgument(0);
@@ -74,10 +125,8 @@ class BikeServiceTest {
             return saved;
         });
 
-        // Act
         BikeResponse result = bikeService.createBike(bikeRequest);
 
-        // Assert
         assertThat(result).isNotNull();
         assertThat(result.getId()).isEqualTo(2L);
         assertThat(result.getPlate()).isEqualTo("29B-67890");
@@ -86,12 +135,10 @@ class BikeServiceTest {
     }
 
     @Test
-    @DisplayName("Should throw exception when license plate already exists")
+    @DisplayName("Reject creation when license plate exists")
     void testCreateBike_DuplicatePlate() {
-        // Arrange
         when(bikeRepository.existsByLicensePlate(bikeRequest.getPlate())).thenReturn(true);
 
-        // Act & Assert
         assertThatThrownBy(() -> bikeService.createBike(bikeRequest))
                 .isInstanceOf(DuplicateResourceException.class)
                 .hasMessageContaining("License plate already exists");
@@ -99,12 +146,9 @@ class BikeServiceTest {
         verify(bikeRepository, never()).save(any());
     }
 
-    // ==================== UPDATE BIKE TESTS ====================
-
     @Test
-    @DisplayName("Should update bike successfully")
+    @DisplayName("Update bike successfully")
     void testUpdateBike_Success() {
-        // Arrange
         BikeRequest updateRequest = new BikeRequest();
         updateRequest.setBrand("Tesla Updated");
         updateRequest.setColor("Black");
@@ -112,49 +156,40 @@ class BikeServiceTest {
         when(bikeRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(testBike));
         when(bikeRepository.save(any(Bike.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        // Act
         BikeResponse result = bikeService.updateBike(1L, updateRequest);
 
-        // Assert
         assertThat(result.getBrand()).isEqualTo("Tesla Updated");
         assertThat(result.getColor()).isEqualTo("Black");
         verify(bikeRepository).save(testBike);
     }
 
     @Test
-    @DisplayName("Should throw exception when updating non-existent bike")
+    @DisplayName("Reject update when bike not found")
     void testUpdateBike_NotFound() {
-        // Arrange
         when(bikeRepository.findByIdAndIsDeletedFalse(999L)).thenReturn(Optional.empty());
 
-        // Act & Assert
         assertThatThrownBy(() -> bikeService.updateBike(999L, bikeRequest))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Bike not found");
     }
 
     @Test
-    @DisplayName("Should throw exception when updating to duplicate plate")
+    @DisplayName("Reject update to duplicate plate")
     void testUpdateBike_DuplicatePlate() {
-        // Arrange
         BikeRequest updateRequest = new BikeRequest();
-        updateRequest.setPlate("29C-11111"); // Different plate
+        updateRequest.setPlate("29C-11111");
 
         when(bikeRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(testBike));
         when(bikeRepository.existsByLicensePlate("29C-11111")).thenReturn(true);
 
-        // Act & Assert
         assertThatThrownBy(() -> bikeService.updateBike(1L, updateRequest))
                 .isInstanceOf(DuplicateResourceException.class)
                 .hasMessageContaining("License plate already exists");
     }
 
-    // ==================== UPDATE VEHICLE CONDITION TESTS ====================
-
     @Test
-    @DisplayName("Should update vehicle condition")
+    @DisplayName("Update vehicle condition successfully")
     void testUpdateVehicleCondition_Success() {
-        // Arrange
         BikeRequest conditionRequest = new BikeRequest();
         conditionRequest.setTiresStatus(false);
         conditionRequest.setBrakesStatus(false);
@@ -162,90 +197,79 @@ class BikeServiceTest {
         when(bikeRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(testBike));
         when(bikeRepository.save(any(Bike.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        // Act
         BikeResponse result = bikeService.updateVehicleCondition(1L, conditionRequest);
 
-        // Assert
         assertThat(result.getTiresStatus()).isFalse();
         assertThat(result.getBrakesStatus()).isFalse();
         verify(bikeRepository).save(testBike);
     }
 
-    // ==================== DELETE BIKE TESTS ====================
-
     @Test
-    @DisplayName("Should delete bike (soft delete)")
+    @DisplayName("Delete bike successfully (soft delete)")
     void testDeleteBike_Success() {
-        // Arrange
         when(bikeRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(testBike));
         when(bikeRepository.save(any(Bike.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        // Act
         bikeService.deleteBike(1L);
 
-        // Assert
         assertThat(testBike.isDeleted()).isTrue();
         verify(bikeRepository).save(testBike);
     }
 
-    // ==================== GET BIKE TESTS ====================
-
     @Test
-    @DisplayName("Should get bike by ID")
+    @DisplayName("Get bike by ID successfully")
     void testGetBikeById_Success() {
-        // Arrange
         when(bikeRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(testBike));
 
-        // Act
         BikeResponse result = bikeService.getBikeById(1L);
 
-        // Assert
         assertThat(result.getId()).isEqualTo(1L);
         assertThat(result.getPlate()).isEqualTo("29A-12345");
     }
 
     @Test
-    @DisplayName("Should get all bikes")
+    @DisplayName("Get all bikes successfully")
     void testGetAllBikes_Success() {
-        // Arrange
         Bike bike2 = new Bike();
         bike2.setId(2L);
         bike2.setLicenseState("30A-11111");
 
         when(bikeRepository.findByIsDeletedFalse()).thenReturn(List.of(testBike, bike2));
 
-        // Act
         List<BikeResponse> results = bikeService.getAllBikes();
 
-        // Assert
         assertThat(results).hasSize(2);
     }
 
     @Test
-    @DisplayName("Should get bikes by user ID")
+    @DisplayName("Get bikes by user ID successfully")
     void testGetBikesByUserId_Success() {
-        // Arrange
         when(bikeRepository.findBikesByUserId(1L)).thenReturn(List.of(testBike));
 
-        // Act
         List<BikeResponse> results = bikeService.getBikesByUserId(1L);
 
-        // Assert
         assertThat(results).hasSize(1);
         assertThat(results.get(0).getId()).isEqualTo(1L);
     }
 
     @Test
-    @DisplayName("Should search bikes by license plate")
+    @DisplayName("Search bikes by license plate successfully")
     void testSearchByLicensePlate_Success() {
-        // Arrange
         when(bikeRepository.findByLicensePlateContaining("29A")).thenReturn(List.of(testBike));
 
-        // Act
         List<BikeResponse> results = bikeService.searchByLicensePlate("29A");
 
-        // Assert
         assertThat(results).hasSize(1);
         assertThat(results.get(0).getPlate()).contains("29A");
+    }
+
+    @Test
+    @DisplayName("Return empty list when no bikes found")
+    void testGetAllBikes_EmptyList() {
+        when(bikeRepository.findByIsDeletedFalse()).thenReturn(List.of());
+
+        List<BikeResponse> results = bikeService.getAllBikes();
+
+        assertThat(results).isEmpty();
     }
 }

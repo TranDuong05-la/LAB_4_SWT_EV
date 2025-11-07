@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class BikeService {
 
-    @Autowired
+//    @Autowired
     private final BikeRepository bikeRepository;
 
     /**
