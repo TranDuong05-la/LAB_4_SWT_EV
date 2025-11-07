@@ -40,8 +40,8 @@ public class sercurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .cors()
-                .and()
+//                .cors()
+//                .and()
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(
                         req -> req
@@ -55,25 +55,25 @@ public class sercurityConfig {
          .addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class).build();
     }
 // fix cors
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
-
-        // Nếu muốn chỉ cho phép domain FE truy cập, dùng dòng dưới:
-        // configuration.setAllowedOrigins(List.of("https://your-frontend.com")); //Thay bằng domain FE thật
-
-        // Nếu muốn cho phép mọi domain truy cập, dùng dòng dưới:
-        configuration.setAllowedOriginPatterns(List.of("*")); // Cho phép mọi domain truy cập
-
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
-        configuration.setAllowCredentials(true);
-
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-
-        return source;
-    }
+//    @Bean
+//    public CorsConfigurationSource corsConfigurationSource() {
+//        CorsConfiguration configuration = new CorsConfiguration();
+//
+//        // Nếu muốn chỉ cho phép domain FE truy cập, dùng dòng dưới:
+//        // configuration.setAllowedOrigins(List.of("https://your-frontend.com")); //Thay bằng domain FE thật
+//
+//        // Nếu muốn cho phép mọi domain truy cập, dùng dòng dưới:
+//        configuration.setAllowedOriginPatterns(List.of("*")); // Cho phép mọi domain truy cập
+//
+//        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+//        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+//        configuration.setAllowCredentials(true);
+//
+//        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+//        source.registerCorsConfiguration("/**", configuration);
+//
+//        return source;
+//    }
 
 
 }

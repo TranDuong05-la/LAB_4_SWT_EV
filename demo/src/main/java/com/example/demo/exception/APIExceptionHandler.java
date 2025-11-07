@@ -1,6 +1,6 @@
 package com.example.demo.exception;
 
-import com.example.demo.exception.exceptions.AuthenticationException;
+import com.example.demo.exception.exceptions.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -40,6 +40,39 @@ public class APIExceptionHandler {
 
     @ExceptionHandler(AuthenticationException.class) //thu vien cho user bt nhap sai format
     public ResponseEntity handleAuthenticationException(AuthenticationException exception) {
+        return ResponseEntity.status(401).body(exception.getMessage());
+    }
+
+    /**
+     * Handle BookingException
+     */
+    @ExceptionHandler(BookingException.class)
+    public ResponseEntity handleBookingException(BookingException exception) {
+        return ResponseEntity.status(401).body(exception.getMessage());
+    }
+
+    /**
+     * Handle DuplicateResourceException
+     */
+    @ExceptionHandler(DuplicateResourceException.class)
+    public ResponseEntity handleDuplicateResourceException(DuplicateResourceException exception) {
+        return ResponseEntity.status(401).body(exception.getMessage());
+
+    }
+
+    /**
+     * Handle UnauthorizedException
+     */
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity handleUnauthorizedException(UnauthorizedException exception) {
+        return ResponseEntity.status(401).body(exception.getMessage());
+    }
+
+    /**
+     * Handle InvalidRequestException
+     */
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity handleInvalidRequestException(InvalidRequestException exception) {
         return ResponseEntity.status(401).body(exception.getMessage());
     }
 

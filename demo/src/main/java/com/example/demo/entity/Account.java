@@ -12,7 +12,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.io.Serializable;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Entity // tự hiểu là bảng này sẽ đc generate xuống database
 @Getter
@@ -20,29 +22,65 @@ import java.util.List;
 
 public class Account implements UserDetails {
     @Id // đánh dấu khóa main
-            @GeneratedValue(strategy = GenerationType.IDENTITY)//id này sẽ tự generate khi thêm user
+    @GeneratedValue(strategy = GenerationType.IDENTITY)//id này sẽ tự generate khi thêm user
     long id;
-    @NotEmpty(message = "UserName not empty")
+    @NotEmpty(message = "Username cannot be empty")
     String username;
-    @Email
-    String email;
-    String gender;
-    @NotEmpty(message = "password not empty")
+
+    @NotEmpty(message = "Password cannot be empty")
     String password;
-    @Pattern(regexp = "^(03|05|07|08|09|012|016|018|019)[0-9]{8}$",
-            message = "Phone invalid")
+
+    @Pattern(regexp = "^(0|\\+84)(\\s|\\.)?((3[2-9])|(5[689])|(7[06-9])|(8[1-689])|(9[0-46-9]))(\\d)(\\s|\\.)?(\\d{3})(\\s|\\.)?(\\d{3})$",
+            message = "Phone number is invalid. Please use a valid Vietnamese phone number format.")
     String phone;
-//    account vs role j
+
+    @Email(message = "Email should be valid")
+    String email;
+
+    String driverLicense;
+
+    String cccd;
+    String role;
+    // Thêm roles - Multiple roles cho một account
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "account_roles", joinColumns = @JoinColumn(name = "user_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role")
+    private Set<Role> roles = new HashSet<>();
+
+    // Helper methods để quản lý roles
+    public void addRole(Role role) {
+        this.roles.add(role);
+    }
+
+    public void removeRole(Role role) {
+        this.roles.remove(role);
+    }
+
+    public boolean hasRole(Role role) {
+        return this.roles.contains(role);
+    }
+
+    // --- Added isDeleted field ---
+    @Column(name = "is_deleted")
+    boolean isDeleted = false; // Default to not deleted
+
+    @OneToMany(mappedBy = "account")
+    @JsonIgnore
+    List<Bike> bikes;
+
+    @OneToMany(mappedBy = "account")
+    @JsonIgnore
+    private List<Payment> payments;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of();
     }
+    public String getRealUsername() {
+        return this.username;
+    }
     public String getUsername() {
         return this.getEmail();// muốn đăng nhập bằng j thì this.(get...)
     }
-
-//    1 account có thể tạo ra nhiều chiếc xe
-    @OneToMany(mappedBy = "account")
-        @JsonIgnore
-    List<Bike> bikes;
 }

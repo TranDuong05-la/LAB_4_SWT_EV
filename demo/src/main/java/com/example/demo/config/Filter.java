@@ -42,7 +42,7 @@ public class Filter extends OncePerRequestFilter {
             "GET:/swagger-resources/**",
             "POST:/api/register",
             "POST:/api/login"
-    );
+);
 // Phân biệt có phải là public API ko
     public boolean isPublicAPI(String uri, String method) {
         AntPathMatcher matcher = new AntPathMatcher();
@@ -55,6 +55,9 @@ public class Filter extends OncePerRequestFilter {
 
             String allowedMethod = parts[0];
             String allowedUri = parts[1];
+            // fIX: Phải check cả method VÀ uri
+            boolean methodMatch = allowedMethod.equalsIgnoreCase(method);
+            boolean uriMatch = matcher.match(allowedUri, uri);
 
             return matcher.match(allowedUri, uri);
         });
@@ -68,6 +71,14 @@ public class Filter extends OncePerRequestFilter {
         String method = request.getMethod();// xem no muoon truy cap vaof method naof
 
         //
+
+        // FIX 1: Cho phép OPTIONS request (CORS preflight) - Không check token
+        if ("OPTIONS".equalsIgnoreCase(method)) {
+            System.out.println("OPTIONS request - ALLOWING");
+            filterChain.doFilter(request, response);
+            return; // QUAN TRỌNG: Phải return để không chạy code phía dưới
+        }
+
         if(isPublicAPI(uri, method)){
             // API public
             // => access

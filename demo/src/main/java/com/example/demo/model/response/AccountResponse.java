@@ -1,21 +1,34 @@
 package com.example.demo.model.response;
 
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.Pattern;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
-// gộp tất cả thuộc tính của acc
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class AccountResponse {
-    long id;
-    String fullName;
-    String email;
-    String gender;
-    String phone;
-    String token;
 
+    private Long id;
+
+    private String username;
+
+    private String email;
+
+    private String phone;
+
+    private String role;
+
+    private String gender;
+
+    @JsonProperty("birthDate")
+    private String birthDate;
+
+    private String card;
+
+    @JsonProperty("driverLicense")
+    private String driverLicense;
 }
